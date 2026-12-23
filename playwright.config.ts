@@ -6,8 +6,9 @@ export default defineConfig({
 	testDir: 'e2e',
 	timeout: 180_000,
 	use: { baseURL: `http://localhost:${PORT}`, acceptDownloads: true },
+	// Serves the existing build; `npm run test:e2e` builds first.
 	webServer: {
-		command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
+		command: `npm run preview -- --port ${PORT} --strictPort`,
 		port: PORT,
 		reuseExistingServer: false
 	},
