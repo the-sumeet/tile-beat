@@ -13,7 +13,10 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			// The app runs entirely in the browser, so it ships as static files.
-			adapter: adapter()
+			adapter: adapter(),
+			paths: {
+				base: process.env.GITHUB_ACTIONS === 'true' ? '/tile-beat' : ''
+			}
 		})
 	],
 	test: {
