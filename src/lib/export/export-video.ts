@@ -1,9 +1,10 @@
 import { AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output } from 'mediabunny';
-import { FRAME_RATE, OUTPUT_HEIGHT, OUTPUT_WIDTH, type Cue } from '../project/types';
+import { FRAME_RATE, type Cue, type Size } from '../project/types';
 import { buildVideoSchedule, type ScheduledFrame } from './schedule';
-import { AUDIO_QUALITY, ensureExportSupport, VIDEO_QUALITY } from './support';
+import { AUDIO_QUALITY, ensureExportSupport, videoQuality } from './support';
 
 export interface ExportOptions {
+	readonly size: Size;
 	readonly cues: readonly Cue[];
 	readonly durationMs: number;
 	/** Already trimmed to the exported range. */
@@ -13,10 +14,14 @@ export interface ExportOptions {
 	readonly signal?: AbortSignal;
 }
 
-function createCanvas(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
+function createCanvas({ width, height }: Size): {
+	canvas: HTMLCanvasElement;
+	ctx: CanvasRenderingContext2D;
+} {
 	const canvas = document.createElement('canvas');
-	canvas.width = OUTPUT_WIDTH;
-	canvas.height = OUTPUT_HEIGHT;
+	canvas.width = width;
+	canvas.height = height;
+	// Opaque, so transparent areas become black: MP4 video has no transparency.
 	const ctx = canvas.getContext('2d', { alpha: false });
 	if (!ctx) throw new Error('Could not create a canvas for export');
 	return { canvas, ctx };
@@ -44,15 +49,15 @@ async function encodeAudio(source: AudioBufferSource, audio: AudioBuffer): Promi
 
 /** Encodes the timeline as an MP4. Rejects with the signal's reason when aborted. */
 export async function exportVideo(options: ExportOptions): Promise<Blob> {
-	const { cues, durationMs, audio, signal } = options;
+	const { size, cues, durationMs, audio, signal } = options;
 	const schedule = buildVideoSchedule(cues, durationMs);
-	await ensureExportSupport(audio);
+	await ensureExportSupport(audio, size);
 	signal?.throwIfAborted();
 
-	const { canvas, ctx } = createCanvas();
+	const { canvas, ctx } = createCanvas(size);
 	const target = new BufferTarget();
 	const output = new Output({ format: new Mp4OutputFormat(), target });
-	const videoSource = new CanvasSource(canvas, { codec: 'avc', quality: VIDEO_QUALITY });
+	const videoSource = new CanvasSource(canvas, { codec: 'avc', quality: videoQuality(size) });
 	output.addVideoTrack(videoSource, { frameRate: FRAME_RATE });
 	const audioSource = audio && new AudioBufferSource({ codec: 'aac', quality: AUDIO_QUALITY });
 	if (audioSource) output.addAudioTrack(audioSource);

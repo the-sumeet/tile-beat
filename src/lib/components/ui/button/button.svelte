@@ -62,6 +62,7 @@
 	}: ButtonProps = $props();
 </script>
 
+<!-- eslint-disable svelte/no-navigation-without-resolve -- callers pass resolved links -->
 {#if href}
 	<a
 		bind:this={ref}
